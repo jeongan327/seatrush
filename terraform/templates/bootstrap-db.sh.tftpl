@@ -1,0 +1,70 @@
+# ===== db: MariaDB + 데이터 디스크 =====
+# 데이터 디스크는 VM 이 뜬 뒤 Terraform 이 붙인다. 최대 15분 기다린다.
+ROOT_DISK=$(lsblk -no PKNAME "$(findmnt -no SOURCE /)")
+DATA_DISK=""
+for _ in $(seq 1 90); do
+  DATA_DISK=$(lsblk -dpno NAME,TYPE | awk -v r="/dev/$ROOT_DISK" '$2=="disk" && $1!=r {print $1; exit}')
+  if [ -n "$DATA_DISK" ]; then break; fi
+  sleep 10
+done
+
+if [ -n "$DATA_DISK" ]; then
+  # 파일시스템이 없을 때만 만든다(다시 붙인 디스크의 데이터는 보존)
+  if ! blkid "$DATA_DISK" >/dev/null 2>&1; then
+    mkfs.ext4 -F -L sr-data "$DATA_DISK"
+  fi
+  mkdir -p /var/lib/mysql
+  grep -q 'LABEL=sr-data' /etc/fstab || echo 'LABEL=sr-data /var/lib/mysql ext4 defaults,nofail 0 2' >> /etc/fstab
+  mount -a
+  echo "data disk $DATA_DISK mounted on /var/lib/mysql"
+else
+  echo "WARNING: data disk not found. MariaDB will use the root disk." >&2
+fi
+
+apt_install mariadb-server prometheus-mysqld-exporter
+
+cat > /etc/mysql/mariadb.conf.d/60-seatrush.cnf <<'CNF_EOF'
+${mariadb_conf}
+CNF_EOF
+systemctl restart mariadb
+systemctl enable mariadb
+
+# 계정: 앱은 web 블록에서만, 운영(백업·복원)은 mon 에서만, exporter 는 로컬에서만
+mariadb <<SQL_EOF
+CREATE DATABASE IF NOT EXISTS seatrush CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+CREATE USER IF NOT EXISTS 'seatrush'@'${web_block_mask}' IDENTIFIED BY '${db_app_password}';
+ALTER USER 'seatrush'@'${web_block_mask}' IDENTIFIED BY '${db_app_password}';
+GRANT SELECT, INSERT, UPDATE, DELETE, CREATE, INDEX ON seatrush.* TO 'seatrush'@'${web_block_mask}';
+CREATE USER IF NOT EXISTS 'ops'@'$MON_IP' IDENTIFIED BY '${db_ops_password}';
+ALTER USER 'ops'@'$MON_IP' IDENTIFIED BY '${db_ops_password}';
+GRANT ALL PRIVILEGES ON seatrush.* TO 'ops'@'$MON_IP';
+CREATE USER IF NOT EXISTS 'exporter'@'localhost' IDENTIFIED BY '${db_exp_password}' WITH MAX_USER_CONNECTIONS 3;
+ALTER USER 'exporter'@'localhost' IDENTIFIED BY '${db_exp_password}';
+GRANT PROCESS, REPLICATION CLIENT, SELECT ON *.* TO 'exporter'@'localhost';
+FLUSH PRIVILEGES;
+SQL_EOF
+
+# mysqld_exporter 접속 정보(버전에 따라 my.cnf 또는 DATA_SOURCE_NAME 을 읽는다)
+cat > /var/lib/prometheus/.my.cnf <<'MYCNF_EOF'
+[client]
+user=exporter
+password=${db_exp_password}
+host=localhost
+MYCNF_EOF
+chown prometheus:prometheus /var/lib/prometheus/.my.cnf
+chmod 600 /var/lib/prometheus/.my.cnf
+cat > /etc/default/prometheus-mysqld-exporter <<'EXP_EOF'
+DATA_SOURCE_NAME="exporter:${db_exp_password}@unix(/run/mysqld/mysqld.sock)/"
+ARGS="--config.my-cnf=/var/lib/prometheus/.my.cnf"
+EXP_EOF
+chmod 600 /etc/default/prometheus-mysqld-exporter
+# 패키지 설치 직후 설정 없이 먼저 켜져 연속 실패 → systemd 가 재시작을 잠근다. 잠금을 풀고 다시 켠다
+systemctl reset-failed prometheus-mysqld-exporter || true
+systemctl restart prometheus-mysqld-exporter || true
+
+ufw allow from ${web_block} to any port 3306 proto tcp comment 'mariadb from web tier'
+ufw allow from "$MON_IP" to any port 3306 proto tcp comment 'mariadb backup/restore from mon'
+ufw allow from "$MON_IP" to any port 9104 proto tcp comment 'mysqld exporter'
+ufw --force enable
+
+echo "db bootstrap done"

@@ -1,0 +1,145 @@
+# SeatRush 기록 규칙(SLI)과 알림 규칙(SLO)
+#
+# SLO
+#   가용성 99.9% (30일 약 43분)  -> 오류 예산 0.1%
+#   조회 p95 300ms 미만
+#   캐시 히트율 90% 이상(트래픽이 있을 때)
+groups:
+  - name: seatrush-sli
+    interval: 15s
+    rules:
+      - record: seatrush:requests:rate1m
+        expr: sum(rate(seatrush_http_requests_total{endpoint!~"/healthz|/readyz|/metrics"}[1m]))
+
+      - record: seatrush:errors:rate1m
+        expr: sum(rate(seatrush_http_requests_total{endpoint!~"/healthz|/readyz|/metrics",status=~"5.."}[1m]))
+
+      # 오류 비율(오류 예산 소진 계산용). 트래픽이 없으면 결과가 없다.
+      - record: seatrush:error_ratio:rate5m
+        expr: |
+          sum(rate(seatrush_http_requests_total{endpoint!~"/healthz|/readyz|/metrics",status=~"5.."}[5m]))
+          / sum(rate(seatrush_http_requests_total{endpoint!~"/healthz|/readyz|/metrics"}[5m]))
+      - record: seatrush:error_ratio:rate30m
+        expr: |
+          sum(rate(seatrush_http_requests_total{endpoint!~"/healthz|/readyz|/metrics",status=~"5.."}[30m]))
+          / sum(rate(seatrush_http_requests_total{endpoint!~"/healthz|/readyz|/metrics"}[30m]))
+      - record: seatrush:error_ratio:rate1h
+        expr: |
+          sum(rate(seatrush_http_requests_total{endpoint!~"/healthz|/readyz|/metrics",status=~"5.."}[1h]))
+          / sum(rate(seatrush_http_requests_total{endpoint!~"/healthz|/readyz|/metrics"}[1h]))
+      - record: seatrush:error_ratio:rate6h
+        expr: |
+          sum(rate(seatrush_http_requests_total{endpoint!~"/healthz|/readyz|/metrics",status=~"5.."}[6h]))
+          / sum(rate(seatrush_http_requests_total{endpoint!~"/healthz|/readyz|/metrics"}[6h]))
+
+      # 조회 p95(초)
+      - record: seatrush:read_latency_p95:5m
+        expr: |
+          histogram_quantile(0.95,
+            sum by (le) (rate(seatrush_http_request_duration_seconds_bucket{method="GET",endpoint=~"/api/events.*"}[5m])))
+
+      # 캐시 히트율
+      - record: seatrush:cache_hit_ratio:5m
+        expr: |
+          sum(rate(seatrush_cache_requests_total{result="hit"}[5m]))
+          / sum(rate(seatrush_cache_requests_total{result=~"hit|miss"}[5m]))
+
+      # 외형 가용성(web 프로브 중 하나라도 성공하면 서비스는 응답 가능)
+      - record: seatrush:probe_up
+        expr: max(probe_success{job="blackbox-web"})
+
+  - name: seatrush-alerts
+    rules:
+      - alert: InstanceDown
+        expr: up == 0
+        for: 30s
+        labels: { severity: page }
+        annotations:
+          summary: "{{ $labels.job }} 대상 {{ $labels.instance }} 이(가) 응답하지 않는다"
+
+      - alert: ServiceDown
+        expr: seatrush:probe_up == 0
+        for: 30s
+        labels: { severity: page }
+        annotations:
+          summary: "모든 web 의 /healthz 가 실패한다(서비스 중단)"
+
+      # 오류 예산 빠른 소진(1시간 창과 5분 창이 모두 14.4배 이상)
+      - alert: ErrorBudgetBurnFast
+        expr: |
+          seatrush:error_ratio:rate1h > (14.4 * 0.001)
+          and seatrush:error_ratio:rate5m > (14.4 * 0.001)
+        for: 1m
+        labels: { severity: page }
+        annotations:
+          summary: "오류 예산이 빠르게 소진되고 있다(1h {{ $value | humanizePercentage }})"
+
+      # 오류 예산 느린 소진(6시간 창과 30분 창이 모두 6배 이상)
+      - alert: ErrorBudgetBurnSlow
+        expr: |
+          seatrush:error_ratio:rate6h > (6 * 0.001)
+          and seatrush:error_ratio:rate30m > (6 * 0.001)
+        for: 5m
+        labels: { severity: ticket }
+        annotations:
+          summary: "오류 예산이 계속 소진되고 있다"
+
+      - alert: ReadLatencyP95High
+        expr: seatrush:read_latency_p95:5m > 0.3
+        for: 5m
+        labels: { severity: ticket }
+        annotations:
+          summary: "조회 p95 가 300ms 를 넘었다({{ $value | humanizeDuration }})"
+
+      - alert: CacheHitRatioLow
+        expr: seatrush:cache_hit_ratio:5m < 0.9 and seatrush:requests:rate1m > 5
+        for: 5m
+        labels: { severity: ticket }
+        annotations:
+          summary: "캐시 히트율이 90% 미만이다({{ $value | humanizePercentage }})"
+
+      - alert: RedisDown
+        expr: redis_up == 0
+        for: 30s
+        labels: { severity: page }
+        annotations:
+          summary: "Redis 가 응답하지 않는다. 앱은 DB 로 바로 조회한다(DB 부하 주의)"
+
+      - alert: MariaDBDown
+        expr: mysql_up == 0
+        for: 30s
+        labels: { severity: page }
+        annotations:
+          summary: "MariaDB 가 응답하지 않는다"
+
+      - alert: HighCPU
+        expr: (1 - avg by (instance) (rate(node_cpu_seconds_total{mode="idle"}[2m]))) > 0.85
+        for: 5m
+        labels: { severity: ticket }
+        annotations:
+          summary: "{{ $labels.instance }} CPU 사용률이 85% 를 넘는다"
+
+      - alert: DiskUsageHigh
+        expr: |
+          (1 - node_filesystem_avail_bytes{fstype=~"ext4|xfs"} / node_filesystem_size_bytes{fstype=~"ext4|xfs"}) > 0.8
+        for: 10m
+        labels: { severity: ticket }
+        annotations:
+          summary: "{{ $labels.instance }} {{ $labels.mountpoint }} 사용률 80% 초과"
+
+      - alert: BackupStale
+        expr: time() - seatrush_backup_last_success_timestamp_seconds > 1800
+        for: 5m
+        labels: { severity: ticket }
+        annotations:
+          summary: "마지막 DB 백업이 30분보다 오래됐다(RPO 15분 목표 위반)"
+
+      # S4: 허용 목록 밖으로 나가는 연결 또는 ufw 아웃바운드 차단
+      - alert: UnexpectedEgress
+        expr: |
+          max by (instance) (seatrush_egress_unexpected_connections) > 0
+          or max by (instance) (increase(seatrush_ufw_blocked_outbound_total[2m])) > 0
+        for: 30s
+        labels: { severity: page }
+        annotations:
+          summary: "{{ $labels.instance }} 에서 허용 목록 밖으로 나가는 통신이 있다"

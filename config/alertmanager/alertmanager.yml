@@ -1,0 +1,23 @@
+# 과제 환경에는 외부 메신저 연동이 없으므로 알림은 Alertmanager 화면에서 확인한다.
+# 실제 운영이라면 severity=page 는 호출(on-call), ticket 은 업무 시간 처리로 receiver 를 나눈다.
+route:
+  receiver: default
+  group_by: [alertname, instance]
+  group_wait: 10s
+  group_interval: 1m
+  repeat_interval: 4h
+  routes:
+    - matchers: [severity="page"]
+      receiver: page
+    - matchers: [severity="ticket"]
+      receiver: ticket
+
+receivers:
+  - name: default
+  - name: page
+  - name: ticket
+
+inhibit_rules:
+  # 서비스 전체가 죽었으면 개별 대상 알림은 묶는다
+  - source_matchers: [alertname="ServiceDown"]
+    target_matchers: [alertname="InstanceDown"]

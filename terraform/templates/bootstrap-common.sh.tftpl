@@ -1,0 +1,61 @@
+#!/bin/bash
+# SeatRush bootstrap: 공통 부분. 로그는 /var/log/seatrush-bootstrap.log
+set -euxo pipefail
+exec > >(tee -a /var/log/seatrush-bootstrap.log) 2>&1
+export DEBIAN_FRONTEND=noninteractive
+
+MON_IP="${mon_ip}"
+NET_CIDR="${network_cidr}"
+
+# Egress 규칙이 VM 보다 늦게 적용될 수 있어 apt 는 넉넉히 재시도한다.
+retry() {
+  local n=0
+  until "$@"; do
+    n=$((n + 1))
+    if [ "$n" -ge 60 ]; then return 1; fi
+    sleep 10
+  done
+}
+
+apt_install() {
+  # --force-confold: cloud-init 이 먼저 써 둔 설정 파일(prometheus.yml 등)을 패키지가 덮어쓰지 않게 한다
+  retry apt-get -o DPkg::Lock::Timeout=300 -o Dpkg::Options::=--force-confold install -y --no-install-recommends "$@"
+}
+
+retry apt-get -o DPkg::Lock::Timeout=300 update
+apt_install ufw curl ca-certificates prometheus-node-exporter
+
+# --- SSH 하드닝(7주차): 키 인증만, root 로그인 금지 ---
+# sshd 는 같은 설정이 여러 번 나오면 처음 값을 쓴다. 50-cloud-init.conf 보다 앞서도록 10- 으로 둔다.
+cat > /etc/ssh/sshd_config.d/10-seatrush.conf <<'EOF'
+PasswordAuthentication no
+KbdInteractiveAuthentication no
+PermitRootLogin no
+MaxAuthTries 3
+LoginGraceTime 30
+X11Forwarding no
+EOF
+systemctl reload ssh || systemctl reload sshd || true
+
+# --- node_exporter: textfile 수집기(egress-watch, 백업 지표) ---
+mkdir -p /var/lib/prometheus/node-exporter
+echo 'ARGS="--collector.textfile.directory=/var/lib/prometheus/node-exporter"' > /etc/default/prometheus-node-exporter
+systemctl restart prometheus-node-exporter
+
+# --- 비정상 외부 통신 감시(S4). 허용 목록 = 내부망 + 패키지 저장소 ---
+mkdir -p /etc/seatrush
+echo "$NET_CIDR" > /etc/seatrush/egress-allow.txt
+for h in archive.ubuntu.com security.ubuntu.com ports.ubuntu.com pypi.org files.pythonhosted.org apt.grafana.com github.com objects.githubusercontent.com release-assets.githubusercontent.com; do
+  getent ahostsv4 "$h" | awk '{print $1"/32"}' | sort -u >> /etc/seatrush/egress-allow.txt || true
+done
+systemctl daemon-reload
+systemctl enable --now egress-watch.timer
+
+# --- 호스트 방화벽(ufw) 기본값: 들어오는 것은 막고, mon 의 SSH·지표 수집만 연다 ---
+ufw --force reset
+ufw default deny incoming
+ufw default allow outgoing
+ufw logging low
+ufw allow from "$MON_IP" to any port 22 proto tcp comment 'ssh via bastion'
+ufw allow from "$MON_IP" to any port 9100 proto tcp comment 'node_exporter'
+# 역할별 규칙은 아래에 이어진다. 마지막에 ufw enable 한다.

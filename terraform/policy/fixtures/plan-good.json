@@ -1,0 +1,103 @@
+{
+  "format_version": "1.2",
+  "prior_state": {
+    "values": {
+      "root_module": {
+        "resources": [
+          {
+            "address": "data.cloudstack_service_offering.web",
+            "mode": "data",
+            "type": "cloudstack_service_offering",
+            "values": {
+              "id": "off-small",
+              "name": "Small"
+            }
+          },
+          {
+            "address": "data.cloudstack_service_offering.big",
+            "mode": "data",
+            "type": "cloudstack_service_offering",
+            "values": {
+              "id": "off-xlarge",
+              "name": "XLarge"
+            }
+          }
+        ]
+      }
+    }
+  },
+  "resource_changes": [
+    {
+      "address": "cloudstack_firewall.mgmt",
+      "type": "cloudstack_firewall",
+      "change": {
+        "actions": [
+          "create"
+        ],
+        "after": {
+          "rule": [
+            {
+              "protocol": "tcp",
+              "cidr_list": [
+                "10.8.0.0/24"
+              ],
+              "ports": [
+                "2201",
+                "3000"
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "address": "module.web[0].cloudstack_instance.this",
+      "type": "cloudstack_instance",
+      "change": {
+        "actions": [
+          "create"
+        ],
+        "after": {
+          "name": "sr-web-1-32201234",
+          "service_offering": "off-small",
+          "root_disk_size": 20
+        }
+      }
+    },
+    {
+      "address": "cloudstack_disk.db_data",
+      "type": "cloudstack_disk",
+      "change": {
+        "actions": [
+          "create"
+        ],
+        "after": {
+          "size": 20
+        }
+      }
+    },
+    {
+      "address": "cloudstack_egress_firewall.main",
+      "type": "cloudstack_egress_firewall",
+      "change": {
+        "actions": [
+          "create"
+        ],
+        "after": {
+          "rule": [
+            {
+              "protocol": "tcp",
+              "cidr_list": [
+                "0.0.0.0/0"
+              ],
+              "ports": [
+                "80",
+                "443"
+              ]
+            }
+          ]
+        }
+      }
+    }
+  ]
+}

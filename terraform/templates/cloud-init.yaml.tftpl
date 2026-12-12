@@ -1,0 +1,19 @@
+#cloud-config
+# SeatRush 공통 cloud-init. 역할별 차이는 bootstrap.sh 와 write_files 로만 둔다.
+# 파일은 gzip+base64 로 넣는다(CloudStack user_data 32KB 한도 대응).
+password: ${console_password}
+chpasswd:
+  expire: false
+ssh_pwauth: false
+disable_root: true
+ssh_authorized_keys:
+  - ${ssh_public_key}
+write_files:
+%{ for f in files ~}
+  - path: ${f.path}
+    permissions: '${f.permissions}'
+    encoding: gz+b64
+    content: ${f.content}
+%{ endfor ~}
+runcmd:
+  - [bash, /opt/seatrush/bootstrap.sh]

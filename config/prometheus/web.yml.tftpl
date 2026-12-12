@@ -1,0 +1,7 @@
+# web 대상 목록(file_sd). scripts/sync-targets.sh 가 web_count 변경 뒤 이 파일을 갱신한다.
+- targets:
+%{ for ip in web_ips ~}
+    - "${ip}"
+%{ endfor ~}
+  labels:
+    role: web

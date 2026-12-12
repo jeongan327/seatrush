@@ -1,0 +1,11 @@
+title = "SeatRush gitleaks"
+
+# 기본 규칙(AWS 키, 개인키 등)을 그대로 쓴다.
+[extend]
+useDefault = true
+
+[allowlist]
+description = "예시 파일의 자리표시자만 허용(실제 값이 아님)"
+paths = [
+  '''terraform/terraform\.tfvars\.example''',
+]

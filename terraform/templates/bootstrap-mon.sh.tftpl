@@ -1,0 +1,44 @@
+# ===== mon: Prometheus · Alertmanager · Grafana · blackbox · k6 · 백업 · 배스천 =====
+apt_install prometheus prometheus-alertmanager prometheus-blackbox-exporter mariadb-client gnupg python3
+
+# Prometheus·Alertmanager 는 로컬에서만 연다(Grafana 와 SSH 터널로만 본다)
+echo 'ARGS="--web.listen-address=127.0.0.1:9090 --storage.tsdb.retention.time=15d --web.enable-lifecycle"' > /etc/default/prometheus
+echo 'ARGS="--web.listen-address=127.0.0.1:9093 --cluster.listen-address="' > /etc/default/prometheus-alertmanager
+mkdir -p /etc/prometheus/file_sd
+chown -R prometheus:prometheus /etc/prometheus/rules /etc/prometheus/file_sd
+promtool check config /etc/prometheus/prometheus.yml
+systemctl restart prometheus prometheus-alertmanager prometheus-blackbox-exporter
+systemctl enable prometheus prometheus-alertmanager prometheus-blackbox-exporter
+
+# Grafana (공식 apt 저장소)
+install -d -m 0755 /etc/apt/keyrings
+retry bash -c 'curl -fsSL https://apt.grafana.com/gpg.key | gpg --dearmor --yes -o /etc/apt/keyrings/grafana.gpg'
+echo "deb [signed-by=/etc/apt/keyrings/grafana.gpg] https://apt.grafana.com stable main" > /etc/apt/sources.list.d/grafana.list
+retry apt-get -o DPkg::Lock::Timeout=300 update
+apt_install grafana
+cat /etc/seatrush/grafana.env >> /etc/default/grafana-server
+chmod 640 /etc/default/grafana-server
+chown -R grafana:grafana /var/lib/grafana/dashboards
+systemctl daemon-reload
+systemctl enable --now grafana-server
+
+# k6 (부하 생성기). 단일 바이너리를 GitHub 릴리스에서 받는다.
+K6_VER=v0.54.0
+retry curl -fsSL -o /tmp/k6.tgz "https://github.com/grafana/k6/releases/download/$K6_VER/k6-$K6_VER-linux-amd64.tar.gz"
+tar -xzf /tmp/k6.tgz -C /tmp
+install -m 0755 "/tmp/k6-$K6_VER-linux-amd64/k6" /usr/local/bin/k6
+k6 version
+
+# DB 백업: 15분마다(RPO 목표 15분). 보관 위치 /var/backups/seatrush
+install -d -m 0750 /var/backups/seatrush
+systemctl daemon-reload
+systemctl enable --now seatrush-backup.timer
+
+# ufw: SSH(배스천)와 Grafana 는 VPN 대역에서만. 포트포워딩이 출처를 가상 라우터 IP 로 바꾸는 경우를 대비해 게이트웨이도 허용
+ufw allow from ${admin_cidr} to any port 22 proto tcp comment 'admin ssh (VPN)'
+ufw allow from ${gateway_ip} to any port 22 proto tcp comment 'admin ssh via VR'
+ufw allow from ${admin_cidr} to any port 3000 proto tcp comment 'grafana (VPN)'
+ufw allow from ${gateway_ip} to any port 3000 proto tcp comment 'grafana via VR'
+ufw --force enable
+
+echo "mon bootstrap done"

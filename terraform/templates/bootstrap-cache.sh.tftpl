@@ -1,0 +1,29 @@
+# ===== cache: Redis =====
+apt_install redis-server prometheus-redis-exporter
+
+# 기본 설정 뒤에 덧붙인다(뒤에 나온 값이 우선). bind 는 내부 IP 와 루프백만.
+cat >> /etc/redis/redis.conf <<'REDIS_EOF'
+
+# ----- SeatRush (Terraform) -----
+${redis_conf}
+REDIS_EOF
+echo "bind ${cache_ip} 127.0.0.1" >> /etc/redis/redis.conf
+echo "requirepass ${redis_password}" >> /etc/redis/redis.conf
+chmod 640 /etc/redis/redis.conf
+systemctl restart redis-server
+systemctl enable redis-server
+
+# exporter 는 비밀번호를 환경변수로 받는다(ps 에 노출되지 않게)
+cat > /etc/default/prometheus-redis-exporter <<'EXP_EOF'
+REDIS_ADDR=redis://127.0.0.1:6379
+REDIS_PASSWORD=${redis_password}
+EXP_EOF
+chmod 600 /etc/default/prometheus-redis-exporter
+systemctl restart prometheus-redis-exporter
+
+ufw allow from ${web_block} to any port 6379 proto tcp comment 'redis from web tier'
+ufw allow from "$MON_IP" to any port 9121 proto tcp comment 'redis exporter'
+ufw --force enable
+
+redis-cli -a '${redis_password}' --no-auth-warning ping
+echo "cache bootstrap done"

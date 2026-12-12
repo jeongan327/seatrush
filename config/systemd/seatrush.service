@@ -1,0 +1,23 @@
+[Unit]
+Description=SeatRush API (gunicorn)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=seatrush
+Group=seatrush
+WorkingDirectory=/opt/seatrush/app
+EnvironmentFile=/etc/seatrush/app.env
+Environment=PROMETHEUS_MULTIPROC_DIR=/run/seatrush
+RuntimeDirectory=seatrush
+ExecStart=/opt/seatrush/venv/bin/gunicorn -c /opt/seatrush/app/gunicorn.conf.py wsgi:app
+Restart=always
+RestartSec=3
+# 최소 권한(7주차)
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target

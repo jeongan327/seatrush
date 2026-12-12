@@ -1,0 +1,7 @@
+[Unit]
+Description=SeatRush DB backup (mon pulls a dump from db)
+After=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/seatrush-backup.sh

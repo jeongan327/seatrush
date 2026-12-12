@@ -1,0 +1,19 @@
+# 사용법: cp terraform.tfvars.example terraform.tfvars 후 값을 채운다.
+# terraform.tfvars 는 .gitignore 대상이다. 실제 값이 든 파일을 커밋·제출하지 않는다.
+
+api_key     = "여기에_API_KEY"
+secret_key  = "여기에_SECRET_KEY"
+name_prefix = "학번"
+
+# cat ~/.ssh/seatrush.pub 의 한 줄 전체(ssh-ed25519 로 시작)
+ssh_public_key = "ssh-ed25519 AAAA... seatrush"
+
+# 콘솔 Service Offerings > Disk Offerings 에서 확인한 이름
+disk_offering_name = "Custom"
+# 크기가 고정된 오퍼링이면 false
+# disk_offering_is_custom = false
+
+# 아래는 기본값이 있어 필요할 때만 바꾼다
+# web_count            = 2     # 스토리지 한도(120GB)상 2대가 최대
+# lb_mode              = "vr"  # 가상 라우터 LB 가 헬스체크를 하지 않으면 "vm"
+# admin_cidr           = "10.0.0.10/32"  # VPN NAT 주소(기본값)

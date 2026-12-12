@@ -1,0 +1,97 @@
+# SeatRush Prometheus 설정(mon). Terraform 이 IP 를 채운다.
+# web 은 web_count 에 따라 바뀌므로 file_sd(/etc/prometheus/file_sd/web.yml)로 읽는다.
+# web 을 늘리거나 줄인 뒤에는 scripts/sync-targets.sh 로 이 파일만 갱신한다.
+global:
+  scrape_interval: 15s
+  evaluation_interval: 15s
+  external_labels:
+    service: seatrush
+
+rule_files:
+  - /etc/prometheus/rules/*.yml
+
+alerting:
+  alertmanagers:
+    - static_configs:
+        - targets: ["127.0.0.1:9093"]
+
+scrape_configs:
+  - job_name: prometheus
+    static_configs:
+      - targets: ["127.0.0.1:9090"]
+
+  # 노드 지표(CPU·메모리·디스크 + egress-watch·백업 textfile)
+  - job_name: node
+    static_configs:
+      - targets: ["${cache_ip}:9100"]
+        labels: { role: cache }
+      - targets: ["${db_ip}:9100"]
+        labels: { role: db }
+      - targets: ["127.0.0.1:9100"]
+        labels: { role: mon }
+%{ if lb_ip != "" ~}
+      - targets: ["${lb_ip}:9100"]
+        labels: { role: lb }
+%{ endif ~}
+    file_sd_configs:
+      - files: ["/etc/prometheus/file_sd/web.yml"]
+    relabel_configs:
+      - source_labels: [__address__]
+        regex: '([0-9.]+)(:[0-9]+)?'
+        target_label: __address__
+        replacement: '$1:9100'
+
+  # 앱 지표(web 의 Nginx 가 mon 에게만 /metrics 를 연다)
+  - job_name: seatrush-app
+    metrics_path: /metrics
+    file_sd_configs:
+      - files: ["/etc/prometheus/file_sd/web.yml"]
+    relabel_configs:
+      - source_labels: [__address__]
+        regex: '([0-9.]+)(:[0-9]+)?'
+        target_label: __address__
+        replacement: '$1:80'
+
+  - job_name: nginx
+%{ if lb_ip != "" ~}
+    static_configs:
+      - targets: ["${lb_ip}:9113"]
+        labels: { role: lb }
+%{ endif ~}
+    file_sd_configs:
+      - files: ["/etc/prometheus/file_sd/web.yml"]
+    relabel_configs:
+      - source_labels: [__address__]
+        regex: '([0-9.]+)(:[0-9]+)?'
+        target_label: __address__
+        replacement: '$1:9113'
+
+  - job_name: redis
+    static_configs:
+      - targets: ["${cache_ip}:9121"]
+        labels: { role: cache }
+
+  - job_name: mysql
+    static_configs:
+      - targets: ["${db_ip}:9104"]
+        labels: { role: db }
+
+  # 외형 감시(blackbox): web 각각의 /healthz
+  - job_name: blackbox-web
+    metrics_path: /probe
+    params:
+      module: [http_2xx]
+    file_sd_configs:
+      - files: ["/etc/prometheus/file_sd/web.yml"]
+    relabel_configs:
+      - source_labels: [__address__]
+        regex: '([0-9.]+)(:[0-9]+)?'
+        target_label: __param_target
+        replacement: 'http://$1/healthz'
+      - source_labels: [__param_target]
+        target_label: instance
+      - target_label: __address__
+        replacement: 127.0.0.1:9115
+
+  # (제거) blackbox-lb: mon 에서 서비스 공인 IP 로 되돌아 나가는 연결(hairpin)을 가상 라우터가 지원하지 않아
+  # 항상 실패했고, 실패한 연결이 UnexpectedEgress 오탐을 만들었다. 외부 관점 점검은 PC 의 tests/load/probe.sh 로 한다.

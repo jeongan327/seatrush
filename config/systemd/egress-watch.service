@@ -1,0 +1,6 @@
+[Unit]
+Description=SeatRush unexpected egress watch (S4)
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/egress-watch.sh

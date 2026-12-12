@@ -1,0 +1,20 @@
+# ===== lb (lb_mode = "vm" 일 때만): Nginx 로드밸런서 =====
+apt_install nginx prometheus-nginx-exporter
+
+cat > /etc/nginx/sites-available/seatrush-lb <<'NGINX_EOF'
+${lb_conf}
+NGINX_EOF
+ln -sf /etc/nginx/sites-available/seatrush-lb /etc/nginx/sites-enabled/seatrush-lb
+rm -f /etc/nginx/sites-enabled/default
+nginx -t
+systemctl enable nginx
+systemctl reload nginx
+
+echo 'ARGS="--nginx.scrape-uri=http://127.0.0.1/nginx_status"' > /etc/default/prometheus-nginx-exporter
+systemctl restart prometheus-nginx-exporter
+
+ufw allow 80/tcp comment 'http (service ip port forward)'
+ufw allow from "$MON_IP" to any port 9113 proto tcp comment 'nginx exporter'
+ufw --force enable
+
+echo "lb bootstrap done"

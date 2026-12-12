@@ -1,0 +1,36 @@
+# --- 절대 커밋 금지(비밀값·상태) ---
+.terraform/
+*.tfstate
+*.tfstate.*
+terraform.tfvars
+*.auto.tfvars
+*.tfplan
+tf.plan
+plan.json
+crash.log
+.terraform.lock.hcl.bak
+.env
+.env.*
+*.pem
+*.key
+id_rsa*
+id_ed25519*
+/seatrush
+/seatrush.pub
+kubeconfig
+*.kubeconfig
+ops.cnf
+
+# --- S4 실습 부산물 ---
+leak-drill/
+
+# --- Python ---
+venv/
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# --- 기타 ---
+.DS_Store
+*.zip
