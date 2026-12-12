@@ -1,0 +1,6 @@
+utc,kst,label,note
+2026-12-12T02:45:58Z,11:45:58,start,"측정 시작"
+2026-12-12T02:47:25Z,11:47:25,redis-stop,"redis stop"
+2026-12-12T02:48:34Z,11:48:34,redis-start,"redis start"
+2026-12-12T02:49:18Z,11:49:18,web1-start,"web-1 Start"
+2026-12-12T02:50:45Z,11:50:45,end,"종료"
