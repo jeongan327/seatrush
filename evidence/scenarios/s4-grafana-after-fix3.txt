@@ -1,0 +1,2 @@
+차단 건수(최근 3분): 0
+backgroundinstaller 로그: 0
