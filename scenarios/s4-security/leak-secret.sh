@@ -10,9 +10,9 @@ if [ "$branch" = "main" ] || [ "$branch" = "master" ]; then
   exit 1
 fi
 
-rand() { LC_ALL=C tr -dc "$1" </dev/urandom | head -c "$2"; }
-AKID="AKIA$(rand 'A-Z2-7' 16)"
-SECRET="$(rand 'A-Za-z0-9' 40)"
+# 키 값은 실행할 때 만든다. (tr | head 방식은 pipefail 에서 SIGPIPE 로 조용히 실패해 python 을 쓴다)
+AKID=$(python3 -c 'import secrets; print("AKIA" + "".join(secrets.choice("ABCDEFGHIJKLMNOPQRSTUVWXYZ234567") for _ in range(16)))')
+SECRET=$(python3 -c 'import secrets, string; a = string.ascii_letters + string.digits; print("".join(secrets.choice(a) for _ in range(40)))')
 
 mkdir -p leak-drill
 cat > leak-drill/settings.py <<EOF
