@@ -1,0 +1,91 @@
+== mon
+Rule added
+Rule added
+Rule added (v6)
+Rule added
+Rule added (v6)
+Logging enabled
+Default outgoing policy changed to 'deny'
+(be sure to update your rules accordingly)
+Firewall reloaded
+Status: active
+Logging: on (low)
+Default: deny (incoming), deny (outgoing), disabled (routed)
+New profiles: skip
+
+To                         Action      From
+--                         ------      ----
+22/tcp                     ALLOW IN    192.168.10.5               # ssh via bastion
+== cache
+Rule added
+Rule added
+Rule added (v6)
+Rule added
+Rule added (v6)
+Logging enabled
+Default outgoing policy changed to 'deny'
+(be sure to update your rules accordingly)
+Firewall reloaded
+Status: active
+Logging: on (low)
+Default: deny (incoming), deny (outgoing), disabled (routed)
+New profiles: skip
+
+To                         Action      From
+--                         ------      ----
+22/tcp                     ALLOW IN    192.168.10.5               # ssh via bastion
+== db
+Rule added
+Rule added
+Rule added (v6)
+Rule added
+Rule added (v6)
+Logging enabled
+Default outgoing policy changed to 'deny'
+(be sure to update your rules accordingly)
+Firewall reloaded
+Status: active
+Logging: on (low)
+Default: deny (incoming), deny (outgoing), disabled (routed)
+New profiles: skip
+
+To                         Action      From
+--                         ------      ----
+22/tcp                     ALLOW IN    192.168.10.5               # ssh via bastion
+== web-1
+Rule added
+Rule added
+Rule added (v6)
+Rule added
+Rule added (v6)
+Logging enabled
+Default outgoing policy changed to 'deny'
+(be sure to update your rules accordingly)
+Firewall reloaded
+Status: active
+Logging: on (low)
+Default: deny (incoming), deny (outgoing), disabled (routed)
+New profiles: skip
+
+To                         Action      From
+--                         ------      ----
+22/tcp                     ALLOW IN    192.168.10.5               # ssh via bastion
+== web-2
+Rule added
+Rule added
+Rule added (v6)
+Rule added
+Rule added (v6)
+Logging enabled
+Default outgoing policy changed to 'deny'
+(be sure to update your rules accordingly)
+Firewall reloaded
+Status: active
+Logging: on (low)
+Default: deny (incoming), deny (outgoing), disabled (routed)
+New profiles: skip
+
+To                         Action      From
+--                         ------      ----
+22/tcp                     ALLOW IN    192.168.10.5               # ssh via bastion
+완료. 확인: ./scenarios/s4-security/simulate-exfil.sh 60  → 성공 0 회 + UFW BLOCK 로그

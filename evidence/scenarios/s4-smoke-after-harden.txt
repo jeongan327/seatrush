@@ -1,0 +1,21 @@
+SeatRush smoke test: http://10.0.1.106 (2026-12-12T07:33:45Z)
+[1] 헬스체크
+  [PASS] /healthz 200
+[2] 로드밸런싱: 20번 요청해 응답한 web 을 센다
+           10 sr-web-1-32214938
+           10 sr-web-2-32214938
+  [PASS] web 2 대가 응답(설정 2 대)
+[3] 조회와 캐시
+  [PASS] 두 번째 조회 X-Cache=HIT
+[4] 신청(DB 쓰기)
+  [PASS] 행사 2 신청 201
+  [PASS] 중복 신청 409
+[5] 정합성
+  [PASS] 정원 초과 없음
+[6] 관측(mon 의 Prometheus 대상)
+      14/14 up
+  [PASS] 모든 대상 up
+[7] 백업 타이머
+  [PASS] seatrush-backup.timer active
+
+RESULT: ALL PASS
