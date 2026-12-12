@@ -18,7 +18,7 @@
 ## 2. 서버 소프트웨어 (VM 에 설치)
 
 Ubuntu 24.04(noble) 공식 저장소 패키지는 배포 시점의 버전이 설치된다. 아래 버전은 noble 기준이며,
-배포 후 `scripts` 아래 명령으로 실제 버전을 확인해 맞춘다(맨 아래 "버전 확인").
+실제로 설치된 정확한 버전은 맨 아래 **6절(실측 설치 버전)** 에 VM 에서 조회한 그대로 붙였다.
 
 | 이름 | 버전 | 라이선스 | 출처 | 용도 |
 | --- | --- | --- | --- | --- |
@@ -33,7 +33,7 @@ Ubuntu 24.04(noble) 공식 저장소 패키지는 배포 시점의 버전이 설
 | mysqld_exporter | noble 패키지 | Apache-2.0 | https://github.com/prometheus/mysqld_exporter | DB 지표 |
 | nginx-prometheus-exporter | noble 패키지 | Apache-2.0 | https://github.com/nginxinc/nginx-prometheus-exporter | Nginx 지표 |
 | redis_exporter | noble 패키지 | MIT | https://github.com/oliver006/redis_exporter | Redis 지표 |
-| Grafana OSS | 배포 시 최신(apt.grafana.com) | AGPL-3.0 | https://github.com/grafana/grafana | 대시보드 |
+| Grafana OSS | 13.4.0 (apt.grafana.com, 실측) | AGPL-3.0 | https://github.com/grafana/grafana | 대시보드 |
 | k6 | v0.54.0 | AGPL-3.0 | https://github.com/grafana/k6 | 부하 테스트 |
 | ufw | noble 패키지 | GPL-3.0 | https://launchpad.net/ufw | 호스트 방화벽 |
 
@@ -71,4 +71,64 @@ for h in mon web-1 cache db; do
     grafana ufw 2>/dev/null"
 done
 ssh -F ~/.ssh/seatrush.conf mon 'k6 version'
+```
+
+## 6. 실측 설치 버전 (2026-12-12, 각 VM 에서 dpkg-query 로 조회)
+
+```
+== mon
+grafana 13.4.0
+mariadb-server 
+prometheus 2.45.3+ds-2ubuntu0.3
+prometheus-alertmanager 0.26.0+ds-1ubuntu0.3
+prometheus-blackbox-exporter 0.24.0-2ubuntu0.3
+prometheus-node-exporter 1.7.0-1ubuntu0.3
+ufw 0.36.2-6
+== web-1
+nginx 1.24.0-2ubuntu7.21
+prometheus-nginx-exporter 1.1.0-1ubuntu0.3
+prometheus-node-exporter 1.7.0-1ubuntu0.3
+ufw 0.36.2-6
+== cache
+prometheus-node-exporter 1.7.0-1ubuntu0.3
+prometheus-redis-exporter 1.54.0-1ubuntu0.24.04.3
+redis-server 5:7.0.15-1ubuntu0.24.04.6
+ufw 0.36.2-6
+== db
+mariadb-server 1:10.11.14-0ubuntu0.24.04.1
+prometheus-mysqld-exporter 0.15.0-2ubuntu0.24.04.3
+prometheus-node-exporter 1.7.0-1ubuntu0.3
+ufw 0.36.2-6
+== mon (k6)
+k6 v0.54.0 (commit/baba871c8a, go1.23.1, linux/amd64)
+```
+
+## 6. 실측 설치 버전 (2026-12-12, 각 VM 에서 dpkg-query 로 조회)
+
+```
+== mon
+grafana 13.4.0
+mariadb-server 
+prometheus 2.45.3+ds-2ubuntu0.3
+prometheus-alertmanager 0.26.0+ds-1ubuntu0.3
+prometheus-blackbox-exporter 0.24.0-2ubuntu0.3
+prometheus-node-exporter 1.7.0-1ubuntu0.3
+ufw 0.36.2-6
+== web-1
+nginx 1.24.0-2ubuntu7.21
+prometheus-nginx-exporter 1.1.0-1ubuntu0.3
+prometheus-node-exporter 1.7.0-1ubuntu0.3
+ufw 0.36.2-6
+== cache
+prometheus-node-exporter 1.7.0-1ubuntu0.3
+prometheus-redis-exporter 1.54.0-1ubuntu0.24.04.3
+redis-server 5:7.0.15-1ubuntu0.24.04.6
+ufw 0.36.2-6
+== db
+mariadb-server 1:10.11.14-0ubuntu0.24.04.1
+prometheus-mysqld-exporter 0.15.0-2ubuntu0.24.04.3
+prometheus-node-exporter 1.7.0-1ubuntu0.3
+ufw 0.36.2-6
+== mon (k6)
+k6 v0.54.0 (commit/baba871c8a, go1.23.1, linux/amd64)
 ```

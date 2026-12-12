@@ -1,0 +1,163 @@
+
+===== 1/5 지금 백업 실행 =====
+Enter 로 진행 (Ctrl+C 중단) Dec 10 12:55:45 sr-mon-32214938 seatrush-backup.sh[131562]: backup ok: /var/backups/seatrush/seatrush-20261210T125545Z.sql.gz rows=0 size=524
+Dec 10 12:55:45 sr-mon-32214938 systemd[1]: seatrush-backup.service: Deactivated successfully.
+Dec 10 12:55:45 sr-mon-32214938 systemd[1]: Finished seatrush-backup.service - SeatRush DB backup (mon pulls a dump from db).
+backup_utc=20261210T125545Z
+reservation_rows=0
+size_bytes=524
+
+===== 2/5 백업 뒤 신청 2건 추가(백업에 없는 데이터) =====
+Enter 로 진행 (Ctrl+C 중단) after-1: 503
+after-2: 503
+
+===== 3/5 사고: db VM + 데이터 디스크 교체(terraform 이 yes 를 묻는다) =====
+Enter 로 진행 (Ctrl+C 중단) T0 (사고 시각) = 2026-12-10T12:55:47Z
+[0m[1mdata.cloudstack_service_offering.backend: Reading...[0m[0m
+[0m[1mdata.cloudstack_template.ubuntu: Reading...[0m[0m
+[0m[1mdata.cloudstack_zone.this: Reading...[0m[0m
+[0m[1mdata.cloudstack_service_offering.web: Reading...[0m[0m
+[0m[1mrandom_password.grafana: Refreshing state... [id=none][0m
+[0m[1mrandom_password.redis: Refreshing state... [id=none][0m
+[0m[1mrandom_password.db_exporter: Refreshing state... [id=none][0m
+[0m[1mrandom_password.console: Refreshing state... [id=none][0m
+[0m[1mrandom_password.db_app: Refreshing state... [id=none][0m
+[0m[1mrandom_password.db_ops: Refreshing state... [id=none][0m
+[0m[1mdata.cloudstack_zone.this: Read complete after 0s [id=7b9de49f-6879-4b4e-8c0c-13f7ff0a86d4][0m
+[0m[1mdata.cloudstack_service_offering.backend: Read complete after 0s [id=aef579fb-925b-4ef3-afa4-1aa72a3903ba][0m
+[0m[1mcloudstack_network.main: Refreshing state... [id=f9f3ce9f-ae96-46aa-8b41-1dd49248f632][0m
+[0m[1mdata.cloudstack_service_offering.web: Read complete after 0s [id=aef579fb-925b-4ef3-afa4-1aa72a3903ba][0m
+[0m[1mdata.cloudstack_template.ubuntu: Read complete after 1s [id=5e526193-3f7d-4929-bf6b-bc3360f2a3d8][0m
+[0m[1mmodule.web[1].cloudstack_instance.this: Refreshing state... [id=7afb43e7-fbaa-4d1e-94ef-f54de8992c19][0m
+[0m[1mmodule.cache.cloudstack_instance.this: Refreshing state... [id=bf6b559e-3ff1-4c68-af6a-fdc5b1e63a6f][0m
+[0m[1mmodule.web[0].cloudstack_instance.this: Refreshing state... [id=8c1df3dc-eb21-47da-a7b4-448533feb403][0m
+[0m[1mmodule.db.cloudstack_instance.this: Refreshing state... [id=eab3555f-b494-45c3-a0d2-a2406d69a4d5][0m
+[0m[1mcloudstack_ipaddress.service: Refreshing state... [id=17681099-293d-43b9-9f37-e60e21e809c3][0m
+[0m[1mcloudstack_disk.db_data: Refreshing state... [id=8da69e2e-a43f-41c2-a0e0-bd6c1335e386][0m
+[0m[1mcloudstack_firewall.service: Refreshing state... [id=17681099-293d-43b9-9f37-e60e21e809c3][0m
+[0m[1mcloudstack_loadbalancer_rule.http[0]: Refreshing state... [id=54c8dc67-d402-4014-a50d-280c4eafcfec][0m
+[0m[1mmodule.mon.cloudstack_instance.this: Refreshing state... [id=a5e8d933-b1d3-4dbe-ba7b-50d9453e4ec3][0m
+[0m[1mdata.cloudstack_ipaddress.mgmt: Reading...[0m[0m
+[0m[1mcloudstack_egress_firewall.main[0]: Refreshing state... [id=f9f3ce9f-ae96-46aa-8b41-1dd49248f632][0m
+[0m[1mdata.cloudstack_ipaddress.mgmt: Read complete after 0s [id=b1c49e05-dc46-4173-9fc2-4fdbe6f8179c][0m
+[0m[1mcloudstack_firewall.mgmt: Refreshing state... [id=b1c49e05-dc46-4173-9fc2-4fdbe6f8179c][0m
+[0m[1mcloudstack_port_forward.mgmt: Refreshing state... [id=b1c49e05-dc46-4173-9fc2-4fdbe6f8179c][0m
+
+Terraform used the selected providers to generate the following execution
+plan. Resource actions are indicated with the following symbols:
+[31m-[0m/[32m+[0m destroy and then create replacement[0m
+
+Terraform will perform the following actions:
+
+[1m  # cloudstack_disk.db_data[0m will be [1m[31mreplaced[0m, as requested
+[0m[31m-[0m/[32m+[0m[0m resource "cloudstack_disk" "db_data" {
+      [33m~[0m[0m device_id          = 1 -> (known after apply)
+      [33m~[0m[0m id                 = "8da69e2e-a43f-41c2-a0e0-bd6c1335e386" -> (known after apply)
+        name               = "sr-db-data-32214938"
+      [32m+[0m[0m project            = (known after apply)
+      [33m~[0m[0m tags               = {} -> (known after apply)
+      [33m~[0m[0m virtual_machine_id = "eab3555f-b494-45c3-a0d2-a2406d69a4d5" -> (known after apply)
+        [90m# (6 unchanged attributes hidden)[0m[0m
+    }
+
+[1m  # module.db.cloudstack_instance.this[0m will be [1m[31mreplaced[0m, as requested
+[0m[31m-[0m/[32m+[0m[0m resource "cloudstack_instance" "this" {
+      [32m+[0m[0m group            = (known after apply)
+      [33m~[0m[0m id               = "eab3555f-b494-45c3-a0d2-a2406d69a4d5" -> (known after apply)
+        name             = "sr-db-32214938"
+      [32m+[0m[0m project          = (known after apply)
+      [33m~[0m[0m tags             = {} -> (known after apply)
+        [90m# (11 unchanged attributes hidden)[0m[0m
+    }
+
+[1mPlan:[0m [0m2 to add, 0 to change, 2 to destroy.
+
+Changes to Outputs:
+  [33m~[0m[0m db_data_disk_id        = "8da69e2e-a43f-41c2-a0e0-bd6c1335e386" -> (known after apply)
+[0m[1m
+Do you want to perform these actions?[0m
+  Terraform will perform the actions described above.
+  Only 'yes' will be accepted to approve.
+
+  [1mEnter a value:[0m [0m
+[0m[1mcloudstack_disk.db_data: Destroying... [id=8da69e2e-a43f-41c2-a0e0-bd6c1335e386][0m[0m
+[0m[1mcloudstack_disk.db_data: Destruction complete after 5s[0m
+[0m[1mmodule.db.cloudstack_instance.this: Destroying... [id=eab3555f-b494-45c3-a0d2-a2406d69a4d5][0m[0m
+[0m[1mmodule.db.cloudstack_instance.this: Still destroying... [id=eab3555f-b494-45c3-a0d2-a2406d69a4d5, 00m10s elapsed][0m[0m
+[0m[1mmodule.db.cloudstack_instance.this: Destruction complete after 10s[0m
+[0m[1mmodule.db.cloudstack_instance.this: Creating...[0m[0m
+[0m[1mmodule.db.cloudstack_instance.this: Creation complete after 7s [id=4c053490-b7e5-414f-848b-59d39b06ea3a][0m
+[0m[1mcloudstack_disk.db_data: Creating...[0m[0m
+[0m[1mcloudstack_disk.db_data: Creation complete after 3s [id=698a5c37-9786-4d7c-86fb-860bc405782b][0m
+[0m[1m[32m
+Apply complete! Resources: 2 added, 0 changed, 2 destroyed.[0m
+[0m[1m[32m
+Outputs:
+
+[0mapp_url = "http://10.0.1.106"
+db_data_disk_id = "698a5c37-9786-4d7c-86fb-860bc405782b"
+grafana_admin_password = <sensitive>
+grafana_url = "http://10.0.1.104:3000"
+lb_mode = "vr"
+mgmt_ip = "10.0.1.104"
+private_ips = {
+  "cache" = "192.168.10.6"
+  "db" = "192.168.10.7"
+  "mon" = "192.168.10.5"
+}
+service_ip = "10.0.1.106"
+ssh_config = <<EOT
+# SeatRush ssh_config (terraform output -raw ssh_config > ~/.ssh/seatrush.conf)
+Host *
+  User ubuntu
+  IdentityFile ~/.ssh/seatrush
+  IdentitiesOnly yes
+  StrictHostKeyChecking accept-new
+  UserKnownHostsFile ~/.ssh/seatrush_known_hosts
+  ServerAliveInterval 15
+
+Host mon
+  HostName 10.0.1.104
+  Port 2201
+
+Host web-1
+  HostName 192.168.10.17
+  ProxyJump mon
+
+Host web-2
+  HostName 192.168.10.18
+  ProxyJump mon
+
+Host cache
+  HostName 192.168.10.6
+  ProxyJump mon
+
+Host db
+  HostName 192.168.10.7
+  ProxyJump mon
+
+EOT
+vm_console_password = <sensitive>
+web_ips = [
+  "192.168.10.17",
+  "192.168.10.18",
+]
+web_names = [
+  "web-1",
+  "web-2",
+]
+새 db 의 cloud-init 완료를 기다린다(수 분)
+Connection timed out during banner exchange
+Connection to UNKNOWN port 65535 timed out
+
+===== 4/5 mon 의 최신 백업으로 복원 =====
+Enter 로 진행 (Ctrl+C 중단) restore from: /var/backups/seatrush/seatrush-20261210T125545Z.sql.gz
+backup_utc=20261210T125545Z
+reservation_rows=0
+size_bytes=524
+seatrush-20261210T125545Z.sql.gz: OK
+--------------
+SELECT COUNT(*) FROM seatrush.reservations
+--------------
+
+ERROR 1146 (42S02) at line 1: Table 'seatrush.reservations' doesn't exist

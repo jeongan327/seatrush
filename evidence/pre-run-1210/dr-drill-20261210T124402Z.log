@@ -1,0 +1,7 @@
+
+===== 1/5 지금 백업 실행 =====
+Enter 로 진행 (Ctrl+C 중단) Dec 10 12:44:07 sr-mon-32214938 seatrush-backup.sh[130274]: backup ok: /var/backups/seatrush/seatrush-20261210T124407Z.sql.gz rows=920 size=47456
+Dec 10 12:44:07 sr-mon-32214938 systemd[1]: seatrush-backup.service: Deactivated successfully.
+Dec 10 12:44:07 sr-mon-32214938 systemd[1]: Finished seatrush-backup.service - SeatRush DB backup (mon pulls a dump from db).
+ls: cannot access '/var/backups/seatrush/*.meta': Permission denied
+cat: '': No such file or directory
