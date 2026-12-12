@@ -78,37 +78,6 @@ ssh -F ~/.ssh/seatrush.conf mon 'k6 version'
 ```
 == mon
 grafana 13.4.0
-mariadb-server 
-prometheus 2.45.3+ds-2ubuntu0.3
-prometheus-alertmanager 0.26.0+ds-1ubuntu0.3
-prometheus-blackbox-exporter 0.24.0-2ubuntu0.3
-prometheus-node-exporter 1.7.0-1ubuntu0.3
-ufw 0.36.2-6
-== web-1
-nginx 1.24.0-2ubuntu7.21
-prometheus-nginx-exporter 1.1.0-1ubuntu0.3
-prometheus-node-exporter 1.7.0-1ubuntu0.3
-ufw 0.36.2-6
-== cache
-prometheus-node-exporter 1.7.0-1ubuntu0.3
-prometheus-redis-exporter 1.54.0-1ubuntu0.24.04.3
-redis-server 5:7.0.15-1ubuntu0.24.04.6
-ufw 0.36.2-6
-== db
-mariadb-server 1:10.11.14-0ubuntu0.24.04.1
-prometheus-mysqld-exporter 0.15.0-2ubuntu0.24.04.3
-prometheus-node-exporter 1.7.0-1ubuntu0.3
-ufw 0.36.2-6
-== mon (k6)
-k6 v0.54.0 (commit/baba871c8a, go1.23.1, linux/amd64)
-```
-
-## 6. 실측 설치 버전 (2026-12-12, 각 VM 에서 dpkg-query 로 조회)
-
-```
-== mon
-grafana 13.4.0
-mariadb-server 
 prometheus 2.45.3+ds-2ubuntu0.3
 prometheus-alertmanager 0.26.0+ds-1ubuntu0.3
 prometheus-blackbox-exporter 0.24.0-2ubuntu0.3

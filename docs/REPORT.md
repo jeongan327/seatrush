@@ -23,14 +23,10 @@
 
 ## 2. 아키텍처
 
-```
-사용자(VPN) ──:80──▶ 서비스 공인 IP ─ 가상 라우터 LB ─┬─ web-1 (Nginx + Flask/gunicorn)
-                                                      └─ web-2
-                           web ──읽기──▶ cache (Redis, TTL 5초, 서킷 브레이커)
-                           web ──쓰기──▶ db (MariaDB, 데이터 디스크 분리)
-관리자(VPN) ──:2201·:3000──▶ 관리 공인 IP ─ mon (bastion · Prometheus · Alertmanager · Grafana · 15분 백업 보관)
-격리 네트워크 192.168.10.0/24, VM 5대(1 vCPU / 2GB)
-```
+![SeatRush 아키텍처](architecture.png)
+
+실선은 서비스 경로(사용자 요청·읽기·쓰기), 점선은 관리 경로(지표 수집·SSH·백업)다. 관리 경로는 서비스 경로와 분리되어
+mon 이 멈춰도 신청 서비스는 계속된다.
 
 | 결정 | 선택 | 대안 | 근거·트레이드오프 |
 | --- | --- | --- | --- |
@@ -41,6 +37,20 @@
 | DB 가용성 | 단일 DB + 15분 백업(mon 보관) | 복제(primary/replica) | 스토리지 한도. RPO 15분 수용, DR 연습으로 RTO 실측(5장) |
 | 관리 접근 | mon 이 bastion, 관리 IP :2201·:3000 | VM 별 포트포워딩 | 공개 포트 2개만. 허용 출발지는 VPN NAT 주소 10.0.0.10/32 |
 | web 배치 | 기본 배치 | host anti-affinity | 학생 계정에 affinity API 권한 없음 → 한계 |
+
+### 네트워크·보안 설계
+
+| VM | 내부 IP | 역할 | 들어오는 통신 허용(ufw) |
+| --- | --- | --- | --- |
+| 가상 라우터 | 192.168.10.1 | 게이트웨이, LB, 포트포워딩 | 서비스 IP :80 ← 10.0.0.10/32·10.8.0.0/24, 관리 IP :2201·:3000 ← 10.0.0.10/32 |
+| mon | .5 | bastion, 관측, 백업 | 22·3000 ← 관리자(VPN NAT)·게이트웨이 |
+| cache | .6 | Redis | 6379 ← web 대역, 9121 ← mon |
+| db | .7 | MariaDB | 3306 ← web 대역·mon(백업), 9104 ← mon |
+| web-1·2 | .17·.18 | Nginx + 앱 | 80 ← LB, 8000 ← web 대역(서로 예비), 9100·9113 ← mon |
+
+- 모든 VM 공통: SSH 는 mon 에서만(22 ← mon), 기본 거부(deny incoming). S4 이후 나가는 통신도 기본 거부 + 허용 목록.
+- 나가는 통신(네트워크 계층): tcp 80·443, udp 53·123 만 허용(패키지 설치·DNS·시간 동기화). 규칙은 VM 생성 뒤에 만든다.
+- web 대역은 192.168.10.16/28 로 묶어, web 을 늘려도 cache·db 방화벽을 고치지 않게 했다.
 
 **계정 자원 한도(콘솔 대시보드):** vCPU 8 · 메모리 16GB · VM 8 · **스토리지 120GB** · 볼륨 8.
 사용량은 5 vCPU / 10GB, 스토리지 루트 20GB × 5 + DB 데이터 10GB = 110GB. 실제 병목은 스토리지였다
@@ -264,3 +274,36 @@ Grafana 대시보드(같은 9분 길이로 각 측정 하나씩). 캐시 off 에
 - 배운 점: 계획보다 실제 플랫폼의 제약(한도·권한·NAT)이 설계를 더 많이 바꿨다. **측정과 연습(DR·장애 주입)을 실제로 해야** 결함이 드러났고,
   고친 뒤에도 **다시 측정해야** 고쳐졌는지 알 수 있었다(S4 Grafana 3차 조치).
 - 다음에 한다면: 앱 준비 상태를 LB 헬스체크에 연결하고, 스토리지 예산을 먼저 계산해 web 3대 + DB 복제본을 넣을 수 있는 구성(데이터 디스크 통합 등)부터 설계하겠다.
+
+## 부록 A. 재현 절차
+
+저장소만 있으면 같은 환경을 다시 만들고 같은 측정을 반복할 수 있다. 명령은 저장소 루트에서 실행한다.
+
+| 단계 | 명령 | 확인 |
+| --- | --- | --- |
+| 1. 준비 | `cp terraform/terraform.tfvars.example terraform/terraform.tfvars` 후 API 키·SSH 공개키 입력(커밋 금지) | `git status` 에 tfvars 없음 |
+| 2. 배포 | `terraform -chdir=terraform init` → `plan -out tf.plan` → `apply tf.plan` | Apply complete |
+| 3. 접속 설정 | `terraform -chdir=terraform output -raw ssh_config > ~/.ssh/seatrush.conf` | `ssh -F ~/.ssh/seatrush.conf mon` |
+| 4. 동작 확인 | `./scripts/smoke.sh` | 7항목 PASS |
+| 5. 성능 | `k6 run -e BASE_URL=http://<서비스 IP> tests/load/steps.js`(캐시 on/off: `./scripts/set-cache.sh off·on`), `tests/load/spike.js` + `./scripts/check-oversell.sh` | 4장 표 |
+| 6. 가용성 | `./tests/load/probe.sh` + web Nginx 중지, `./scripts/deploy-rolling.sh`, `./scripts/dr-drill.sh` | 5장 표 |
+| 7. 시나리오 | `scenarios/s1-outage/README.md`, `scenarios/s4-security/README.md` 순서대로 | 7장 표 |
+| 8. 정리 | `terraform -chdir=terraform destroy` | 콘솔에 자원 없음 |
+
+## 부록 B. 주장별 근거 파일
+
+| 주장 | 근거 파일(evidence/) |
+| --- | --- |
+| 배포 후 7항목 정상 | measure/smoke.txt, measure/smoke-after-dr.txt |
+| CI 10종 검사 통과 | devsecops/ci-green.png |
+| 읽기 p95·처리량·실패율 | measure/k6-steps-cache-on.txt, k6-steps-cache-off.txt |
+| DB 쿼리 73% 감소·히트율 | measure/cache-compare.txt, grafana-cache-on.png, grafana-cache-off.png |
+| 정원 초과 0 (80/220/0) | measure/k6-spike.txt, oversell.txt, spike.png |
+| LB 무중단·롤링 배포 무중단 | measure/lbcheck-summary.txt, rolling-summary.txt |
+| RPO·RTO | measure/dr-drill-20261212T024024Z.log, dr-result.png, pre-run-1210/(사전 연습) |
+| S1 감지 49초 → 18초 | scenarios/s1-alerts-before-prometheus.txt, s1-alerts-prometheus.txt, s1-alert-before.png, s1-alert-history-after.png |
+| S1 실패·복귀 중 502 | scenarios/s1-before-summary.txt, s1-after-summary.txt |
+| S4 비밀키 차단 | devsecops/s4-push.txt, s4-gitleaks-local.txt |
+| S4 유출 탐지·차단 | scenarios/s4-exfil-before.txt, s4-exfil-after.txt, s4-ufw-block.txt, s4-alerts-prometheus.txt, s4-alert.png |
+| S4 Grafana 조치 검증 | scenarios/s4-blocked-unknown.txt, s4-grafana-after-fix.txt, s4-grafana-after-fix2.txt, s4-grafana-after-fix3.txt, s4-improvement.diff |
+| 오픈소스 버전 | ../THIRD_PARTY.md (6절 실측 설치 버전) |
