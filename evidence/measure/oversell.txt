@@ -1,0 +1,8 @@
+ id  capacity  counter   rows  oversold consistent
+  1       300        1      1     False       True
+  2       120        0      0     False       True
+  3        80       80     80     False       True
+  4       500        0      0     False       True
+  5        40        0      0     False       True
+
+RESULT: PASS (정원 초과 0건, 카운터와 신청 행 수 일치)
