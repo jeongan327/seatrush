@@ -127,7 +127,7 @@ locals {
       # S4: ufw 차단 로그에서 grafana.com:443 통신 발견 → 사용 통계·업데이트 확인을 끈다
       path        = "/etc/seatrush/grafana.env"
       permissions = "0600"
-      content     = base64gzip("GF_SECURITY_ADMIN_PASSWORD=${random_password.grafana.result}\nGF_USERS_ALLOW_SIGN_UP=false\nGF_AUTH_ANONYMOUS_ENABLED=false\nGF_ANALYTICS_REPORTING_ENABLED=false\nGF_ANALYTICS_CHECK_FOR_UPDATES=false\nGF_ANALYTICS_CHECK_FOR_PLUGIN_UPDATES=false\nGF_NEWS_NEWS_FEED_ENABLED=false\n")
+      content     = base64gzip("GF_SECURITY_ADMIN_PASSWORD=${random_password.grafana.result}\nGF_USERS_ALLOW_SIGN_UP=false\nGF_AUTH_ANONYMOUS_ENABLED=false\nGF_ANALYTICS_REPORTING_ENABLED=false\nGF_ANALYTICS_CHECK_FOR_UPDATES=false\nGF_ANALYTICS_CHECK_FOR_PLUGIN_UPDATES=false\nGF_NEWS_NEWS_FEED_ENABLED=false\nGF_PLUGINS_PREINSTALL_DISABLED=true\nGF_PLUGINS_PREINSTALL_AUTO_UPDATE=false\n")
     },
     {
       path        = "/usr/local/bin/seatrush-backup.sh"
