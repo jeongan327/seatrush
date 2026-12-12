@@ -1,0 +1,8 @@
+utc,kst,label,note
+2026-12-12T06:20:52Z,15:20:52,start,"측정 시작(개선 후)"
+2026-12-12T06:23:17Z,15:23:17,web1-stop,"web-1 Stop"
+2026-12-12T06:23:30Z,15:23:30,alert-instance,"InstanceDown firing"
+2026-12-12T06:24:29Z,15:24:29,redis-stop,"redis stop"
+2026-12-12T06:25:34Z,15:25:34,redis-start,"redis start"
+2026-12-12T06:25:52Z,15:25:52,web1-start,"web-1 Start"
+2026-12-12T06:28:14Z,15:28:14,end,"종료"
