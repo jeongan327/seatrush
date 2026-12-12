@@ -1,0 +1,33 @@
+diff --git a/config/prometheus/prometheus.yml.tftpl b/config/prometheus/prometheus.yml.tftpl
+index 0ed8a24..348fa19 100644
+--- a/config/prometheus/prometheus.yml.tftpl
++++ b/config/prometheus/prometheus.yml.tftpl
+@@ -1,9 +1,12 @@
+ # SeatRush Prometheus 설정(mon). Terraform 이 IP 를 채운다.
+ # web 은 web_count 에 따라 바뀌므로 file_sd(/etc/prometheus/file_sd/web.yml)로 읽는다.
+ # web 을 늘리거나 줄인 뒤에는 scripts/sync-targets.sh 로 이 파일만 갱신한다.
++# S1 개선: 장애 감지 41초(Prometheus 기록)를 줄이기 위해 수집·평가 주기를 15s → 5s, 수집 제한 시간을 3s 로 줄였다.
++# (정지된 VM 은 응답 없이 시간 초과되므로 scrape_timeout 이 감지 시간에 그대로 더해진다)
+ global:
+-  scrape_interval: 15s
+-  evaluation_interval: 15s
++  scrape_interval: 5s
++  scrape_timeout: 3s
++  evaluation_interval: 5s
+   external_labels:
+     service: seatrush
+ 
+diff --git a/config/prometheus/rules.yml b/config/prometheus/rules.yml
+index 6f0727a..33be33c 100644
+--- a/config/prometheus/rules.yml
++++ b/config/prometheus/rules.yml
+@@ -52,7 +52,8 @@ groups:
+     rules:
+       - alert: InstanceDown
+         expr: up == 0
+-        for: 30s
++        # S1 개선: 30s → 10s. 5초 수집 기준으로 연속 3회 실패해야 울리므로 순간 끊김은 거른다
++        for: 10s
+         labels: { severity: page }
+         annotations:
+           summary: "{{ $labels.job }} 대상 {{ $labels.instance }} 이(가) 응답하지 않는다"

@@ -52,7 +52,8 @@ groups:
     rules:
       - alert: InstanceDown
         expr: up == 0
-        for: 30s
+        # S1 개선: 30s → 10s. 5초 수집 기준으로 연속 3회 실패해야 울리므로 순간 끊김은 거른다
+        for: 10s
         labels: { severity: page }
         annotations:
           summary: "{{ $labels.job }} 대상 {{ $labels.instance }} 이(가) 응답하지 않는다"
